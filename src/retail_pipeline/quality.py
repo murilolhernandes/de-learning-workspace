@@ -7,9 +7,8 @@ def null_rate(df, column):
 
 
 def duplicate_count(df, key_columns):
-    return df.groupBy(key_columns).count().filter(F.col("count") > 1).agg(F.sum("count")).first()[0]
+    return df.groupBy(key_columns).count().filter(F.col("count") > 1).agg(F.coalesce(F.sum("count"), F.lit(0.0))).first()[0]
 
 
 def orphan_count(child_df, parent_df, key):
-    # TODO: child rows whose key has no match in parent (referential integrity).
-    raise NotImplementedError
+    return child_df.filter(F.col(key).isNotNull()).join(parent_df, on=key, how="left_anti").count()
