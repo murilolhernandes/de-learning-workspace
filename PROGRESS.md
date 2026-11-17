@@ -27,7 +27,7 @@ Tick a box only when its tests pass. At the end of each week, answer the 3 self-
 - [x] Star schema written up
 - [x] Medallion layer rules written
 - [x] Quality checks in `quality.py`
-- [ ] Lineage notes
+- [x] Lineage notes
 - [ ] Self-test quiz passed
 
 ## Week 5: Terraform and CI
