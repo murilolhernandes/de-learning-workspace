@@ -17,8 +17,15 @@ def topological_order(deps):
 
     Raise ValueError if the graph has a cycle or depends on an unknown task.
     """
-    # TODO: repeatedly pick tasks whose dependencies are all already placed
-    raise NotImplementedError
+    results = []
+    while len(results) != len(deps):
+        task_tracker = len(results)
+        for task in deps:
+            if task not in results and all(d in results for d in deps[task]):
+                results.append(task)
+        if task_tracker == len(results):
+            raise ValueError("Graph has a cycle or an unknown task")
+    return results
 
 
 def run_with_retries(fn, retries):
