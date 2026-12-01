@@ -33,8 +33,13 @@ def run_with_retries(fn, retries):
 
     Return True if any attempt succeeds, False if all attempts fail.
     """
-    # TODO: loop retries + 1 times, catching Exception
-    raise NotImplementedError
+    for attempt in range(retries + 1):
+        try:
+            fn()
+            return True
+        except Exception:
+            pass
+    return False
 
 
 def run_workflow(tasks, deps, retries=0):
@@ -43,5 +48,14 @@ def run_workflow(tasks, deps, retries=0):
     Return {name: "success" | "failed" | "skipped"}.
     A task is "skipped" (never called) if any dependency did not succeed.
     """
-    # TODO: use topological_order, run_with_retries and a status dict
-    raise NotImplementedError
+    status = {}
+    for task in topological_order(deps):
+        deps_ok = all(status[d] == "success" for d in deps[task])
+
+        if deps_ok:
+            ok = run_with_retries(tasks[task], retries)
+            status[task] = "success" if ok else "failed"
+        else:
+            status[task] = "skipped"
+    return status
+
