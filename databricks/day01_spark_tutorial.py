@@ -41,7 +41,7 @@ print("Ready:", RAW)
 # MAGIC 1. On your computer, the files are in the workspace's `data/raw/` folder. (If it is empty, run `make data` first.)
 # MAGIC 2. In Databricks, click **Catalog** in the left sidebar, then `workspace` > `retail` > **Volumes** > `raw`.
 # MAGIC 3. Click **Upload to this volume** and drag in **all** the files from `data/raw/`.
-# MAGIC 4. Run the next cell. You should see about 17 files.
+# MAGIC 4. Run the next cell. You should see 16 files.
 
 # COMMAND ----------
 
