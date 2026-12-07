@@ -15,6 +15,7 @@ I may get an interview invitation this week, and a start date is likely early ne
 ## Rules
 
 1. Work only inside this folder. Never create cloud resources, never ask for or write real credentials, and never run `terraform apply`. Terraform is validate/plan-only against local or mock providers.
+   - **Exception (Dec 2026):** Murphy USA's data team uses only Databricks, so the `databricks/` sprint runs in my own **Databricks Free Edition** account. I import and run the notebooks there myself. Claude never asks for, stores or uses my Databricks login or tokens, and never connects to the workspace for me.
 2. Act as a tutor, not a code generator. Exercise files contain `TODO` markers and failing tests. Put full solutions in `solutions/` and do not open them or show them unless I ask for a hint first, then a bigger hint, then the solution.
 3. Check prerequisites before building anything: Python 3.10+, Java 11 or 17 (Spark needs it), `git`. If something is missing, tell me how to install it and stop.
 4. Use a virtual environment. Install `pyspark`, `delta-spark`, `pandas`, `pytest`, `ruff`. Pin versions in `requirements.txt` and make sure `pytest` runs.

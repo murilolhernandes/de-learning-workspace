@@ -20,3 +20,8 @@ addopts = "-q"
 line-length = 100
 src = ["src", "tests"]
 extend-exclude = ["solutions", ".venv"]
+
+[tool.ruff.lint.per-file-ignores]
+# Databricks notebooks: spark, display and dbutils are provided by the platform,
+# imports sit in cells, and TODO cells leave imports unused until finished.
+"databricks/*" = ["F821", "F401", "E402"]

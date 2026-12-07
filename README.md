@@ -8,6 +8,12 @@ Each week has a folder in `weeks/` with a short README and exercise files contai
 
 `solutions/` holds reference answers. Ask for a hint first, then a bigger hint, and only then the solution.
 
+## Databricks first (Dec 2026)
+
+Murphy USA's data team uses only Databricks, so start with the 7-day sprint in `databricks/`
+(see `databricks/README.md`). It runs in a free Databricks Free Edition account; everything else
+in this workspace still runs locally with no account.
+
 ## Study order
 
 | Week | Folder | Focus |
@@ -50,7 +56,7 @@ python data/generate_data.py --rows-per-month 50000
 
 ## Start here
 
-`weeks/01_interview_sprint/README.md`, then `ex01_pyspark_core.py`.
+`databricks/README.md`, then `databricks/day01_spark_tutorial.py`.
 
 ## Safety rules
 
