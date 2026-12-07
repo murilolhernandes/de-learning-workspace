@@ -1,6 +1,6 @@
 """Exercise 3: a reusable DataFrame assertion. Run:  pytest tests/test_w03_testing.py"""
 
-from pyspark.sql import DataFrame, functions as F
+from pyspark.sql import DataFrame
 
 
 def assert_frames_equal(actual: DataFrame, expected: DataFrame, order_by: list[str]) -> None:
