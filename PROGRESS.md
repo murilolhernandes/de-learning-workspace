@@ -4,7 +4,7 @@ Tick a box only when its tests pass. At the end of each week, answer the 3 self-
 
 ## Databricks sprint (do this first, then apply around Dec 14)
 - [x] Day 1: Spark tutorial in Databricks (`databricks/day01_spark_tutorial.py`, all checks PASS)
-- [ ] Day 2: Schemas, joins, windows, Python and SQL
+- [ ] Day 2: Schemas, joins, windows, Python and SQL (`databricks/day02_joins_windows.py`)
 - [ ] Day 3: Delta in Unity Catalog (MERGE, time travel, schema evolution)
 - [ ] Day 4: Bronze/silver/gold with Auto Loader
 - [ ] Day 5: Data quality with pipeline expectations, governance
