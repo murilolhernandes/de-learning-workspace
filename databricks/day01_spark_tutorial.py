@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # Day 1: Apache Spark tutorial, inside Databricks
 # MAGIC
@@ -84,9 +88,17 @@ print("Spark version:", spark.version)
 from pyspark.sql import functions as F
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType
 
-transactions_schema = None  # TODO
+transactions_schema = StructType([
+    StructField("transaction_id", StringType()),
+    StructField("store_id", StringType()),
+    StructField("txn_ts", StringType()),
+    StructField("loyalty_id", StringType()),
+    StructField("fuel_gallons", DoubleType()),
+    StructField("item_count", IntegerType()),
+    StructField("total_amount", DoubleType())
+])
 
-jan = None  # TODO: spark.read ... f"{RAW}/transactions_2025_01.csv"
+jan = spark.read.format("csv").option("header", "true").option("inferSchema", "true").schema(transactions_schema).load(f"{RAW}/transactions_2025_01.csv")
 
 # COMMAND ----------
 
@@ -118,13 +130,13 @@ plan_only.explain()
 # COMMAND ----------
 
 TRANSFORMATIONS_VS_ACTIONS = {
-    "select": None,               # TODO
-    "filter": None,               # TODO
-    "withColumn": None,           # TODO
-    "groupBy + agg": None,        # TODO
-    "count": None,                # TODO
-    "display": None,              # TODO
-    "write / saveAsTable": None,  # TODO
+    "select": "transformation",               
+    "filter": "transformation",               
+    "withColumn": "transformation",           
+    "groupBy + agg": "transformation",        
+    "count": "action",                
+    "display": "action",
+    "write / saveAsTable": "action",  
 }
 
 # COMMAND ----------
@@ -155,11 +167,11 @@ check("all labels correct", not _wrong, f"rethink: {_wrong}. Does it return a ne
 
 # COMMAND ----------
 
-large = None       # TODO
-no_loyalty = None  # TODO
-with_ts = None     # TODO
-bad_ts = None      # TODO
-deduped = None     # TODO
+large = jan.filter(F.col("total_amount") >= 50)       
+no_loyalty = jan.filter(F.col("loyalty_id").isNull())
+with_ts = jan.withColumn("txn_time", F.try_to_timestamp(F.col("txn_ts"), F.lit("yyyy-MM-dd HH:mm:ss")))
+bad_ts = with_ts.filter(F.col("txn_time").isNull())
+deduped = jan.dropDuplicates(["transaction_id"])
 
 # COMMAND ----------
 
@@ -179,7 +191,10 @@ check("deduped = 50,000", deduped is not None and deduped.count() == 50_000, "dr
 
 # COMMAND ----------
 
-sales_by_store = None  # TODO
+sales_by_store = jan.groupBy("store_id").agg(
+    F.count("*").alias("txn_count"),
+    F.round(F.sum(F.col("total_amount")), 2).alias("revenue")
+).orderBy(F.desc("revenue"))
 
 # COMMAND ----------
 
@@ -206,14 +221,20 @@ check("top store is S030 with 1,052 txns and 45,721.40",
 jan.createOrReplaceTempView("jan_transactions")
 
 sales_by_store_sql = """
--- TODO
+SELECT store_id, COUNT(*) AS txn_count, ROUND(SUM(total_amount), 2) AS revenue 
+FROM jan_transactions 
+GROUP BY store_id 
+ORDER BY revenue DESC;
 """
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- Paste your query here and run it. The results grid has a + button to add a chart.
-# MAGIC SELECT 'replace me' AS todo
+# MAGIC SELECT store_id, COUNT(*) AS txn_count, ROUND(SUM(total_amount), 2) AS revenue 
+# MAGIC FROM jan_transactions 
+# MAGIC GROUP BY store_id 
+# MAGIC ORDER BY revenue DESC;
 
 # COMMAND ----------
 
@@ -238,9 +259,9 @@ except Exception as e:
 
 BRONZE_TABLE = f"{CATALOG}.{SCHEMA}.bronze_transactions_jan"
 
-# TODO: write jan as a table (hint: .write.mode(...).saveAsTable(...))
+jan.write.mode("overwrite").saveAsTable(BRONZE_TABLE)
 
-# TODO: display the table's history (hint: a SQL command that starts with DESCRIBE)
+spark.sql(f"DESCRIBE HISTORY {BRONZE_TABLE}").display()
 
 # COMMAND ----------
 
