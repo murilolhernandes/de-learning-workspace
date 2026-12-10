@@ -60,11 +60,13 @@ print("Files in the volume:", len(dbutils.fs.ls(RAW)))  # should be 16
 
 # COMMAND ----------
 
-TXN_DDL = None        # TODO: "transaction_id STRING, ..."
+TXN_DDL = "transaction_id STRING, store_id STRING, txn_ts STRING, loyalty_id STRING, fuel_gallons DOUBLE, item_count INT, total_amount DOUBLE"
 
-all_txns = None       # TODO: read every transactions_2025_*.csv, add source_file
+all_txns = spark.read.format("csv").option("header", "true").schema(TXN_DDL).load(f"{RAW}/transactions_2025_0*.csv").withColumn("source_file", F.col("_metadata.file_name"))
 
-rows_per_file = None  # TODO
+rows_per_file = all_txns.groupBy(F.col("source_file")).count().orderBy(F.col("source_file"))
+
+# rows_per_file = all_txns.groupBy(F.col("_metadata.file_name")).agg(F.count("*")).withColumn("source_file", F.col("_metadata.file_name")).orderBy(F.col("source_file"))
 
 # COMMAND ----------
 
