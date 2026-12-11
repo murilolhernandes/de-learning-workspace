@@ -16,7 +16,7 @@ Apache Spark, so you can say "I built this in Databricks" when you apply. Everyt
 |---|---|---|
 | 1 | `day01_spark_tutorial.py` | Workspace tour, upload data, Spark basics, first Delta table |
 | 2 | `day02_joins_windows.py` | Schemas, joins, windows, Python and SQL side by side |
-| 3 | coming next | Delta in Unity Catalog: MERGE, time travel, schema evolution |
+| 3 | `day03_delta_uc.py` | Delta in Unity Catalog: MERGE, time travel, rollback, schema evolution |
 | 4 | coming next | Bronze/silver/gold with Auto Loader |
 | 5 | coming next | Data quality with pipeline expectations, governance |
 | 6 | coming next | Lakeflow Jobs: tasks, retries, schedules, one dashboard |

@@ -285,10 +285,6 @@ store_window AS (
 SELECT * FROM store_window WHERE rank <= 3
 """
 
-print(txn_store.columns)
-print(spark.table("txn_store_v").columns)
-# -- : WITH store_revenue AS (...), then rank, then keep rank <= 3
-
 # COMMAND ----------
 
 # MAGIC %sql
