@@ -11,7 +11,7 @@
 # MAGIC
 # MAGIC **How this notebook works** (same as Day 1)
 # MAGIC - Run cells top to bottom with **Shift+Enter**, on **Serverless** compute.
-# MAGIC - Cells marked `TODO` are yours. Replace each `None` with working code.
+# MAGIC - Cells marked `` are yours. Replace each `None` with working code.
 # MAGIC - Each part ends with a **check cell** that prints `PASS` or `FAIL` with a hint.
 # MAGIC - Stuck? Ask Claude for a hint, then a bigger hint. The solution is in `solutions/databricks/`, so don't open it yet.
 # MAGIC
@@ -52,7 +52,7 @@ print("Files in the volume:", len(dbutils.fs.ls(RAW)))  # should be 16
 # MAGIC Every file-based DataFrame has a hidden `_metadata` column. `_metadata.file_name` tells you which file a row
 # MAGIC came from, which matters for debugging and auditing ("which file brought in these bad rows?").
 # MAGIC
-# MAGIC **TODO:**
+# MAGIC **:**
 # MAGIC 1. `TXN_DDL`: the 7-column transactions schema from Day 1 as a DDL string.
 # MAGIC 2. `all_txns`: read **every** `transactions_2025_*.csv` file with that schema, plus a column `source_file`
 # MAGIC    holding `_metadata.file_name`.
@@ -65,8 +65,6 @@ TXN_DDL = "transaction_id STRING, store_id STRING, txn_ts STRING, loyalty_id STR
 all_txns = spark.read.format("csv").option("header", "true").schema(TXN_DDL).load(f"{RAW}/transactions_2025_0*.csv").withColumn("source_file", F.col("_metadata.file_name"))
 
 rows_per_file = all_txns.groupBy(F.col("source_file")).count().orderBy(F.col("source_file"))
-
-# rows_per_file = all_txns.groupBy(F.col("_metadata.file_name")).agg(F.count("*")).withColumn("source_file", F.col("_metadata.file_name")).orderBy(F.col("source_file"))
 
 # COMMAND ----------
 
@@ -97,7 +95,7 @@ check("rows_per_file has 7 files including the late one",
 # MAGIC
 # MAGIC From here on we work with January only, so results come back fast.
 # MAGIC
-# MAGIC **TODO:** build `txns` from `all_txns` in one chain:
+# MAGIC **:** build `txns` from `all_txns` in one chain:
 # MAGIC 1. keep only rows whose `source_file` is `transactions_2025_01.csv`,
 # MAGIC 2. drop duplicate `transaction_id`s,
 # MAGIC 3. add `txn_time` by parsing `txn_ts` safely (remember ANSI mode from Day 1),
@@ -109,10 +107,10 @@ check("rows_per_file has 7 files including the late one",
 
 # COMMAND ----------
 
-txns = None   # TODO: one chain of 5 steps, starting from all_txns
+txns = all_txns.filter(F.col("source_file") == "transactions_2025_01.csv").dropDuplicates(["transaction_id"]).withColumn("txn_time", F.try_to_timestamp(F.col("txn_ts"))).dropna(subset=["txn_time"]).withColumn("txn_date", F.to_date(F.col("txn_time")))
 
 ITEMS_DDL = "transaction_id STRING, sku STRING, category STRING, quantity INT, price DOUBLE"
-items = None  # TODO: read the January items file with ITEMS_DDL
+items =  spark.read.format("json").option("header", "true").schema(ITEMS_DDL).load(f"{RAW}/transaction_items_2025_01.jsonl")
 
 stores = spark.read.option("header", True).csv(f"{RAW}/stores.csv")
 members = spark.read.option("header", True).csv(f"{RAW}/loyalty_members.csv")
@@ -140,7 +138,7 @@ check("items has 95,662 rows", items is not None and items.count() == 95_662,
 # MAGIC **Broadcast join:** `stores` has 50 rows. `F.broadcast(stores)` sends a copy to every worker, so the big table
 # MAGIC is not shuffled across the network. Spark often does this on its own for small tables, and the hint makes it explicit.
 # MAGIC
-# MAGIC **TODO:**
+# MAGIC **:**
 # MAGIC 1. `txn_store`: inner join `txns` to a **broadcast** `stores` on `store_id`.
 # MAGIC 2. `txn_segment`: left join `txns` to `members` on `loyalty_id`, then replace a null `segment` with
 # MAGIC    `"non_member"` (look up `F.coalesce`).
@@ -149,13 +147,13 @@ check("items has 95,662 rows", items is not None and items.count() == 95_662,
 
 # COMMAND ----------
 
-txn_store = None         # TODO: inner join with a broadcast hint
+txn_store = txns.join(F.broadcast(stores), on="store_id", how="inner")
 
-txn_segment = None       # TODO: left join, then coalesce the null segments
+txn_segment = txns.join(F.broadcast(members), on="loyalty_id", how="left").withColumn("segment", F.coalesce(F.col("segment"), F.lit("non_member")))       
 
-fuel_only = None         # TODO: anti join
+fuel_only = txns.join(F.broadcast(items), on="transaction_id", how="left_anti")  
 
-inactive_members = None  # TODO: anti join, which side goes first?
+inactive_members = members.join(txns, on="loyalty_id", how="left_anti")
 
 # COMMAND ----------
 
@@ -206,7 +204,7 @@ check("inactive_members = 7,478", inactive_members is not None and inactive_memb
 # MAGIC F.row_number().over(Window.partitionBy("region").orderBy(F.desc("revenue")))       # 1, 2, 3...
 # MAGIC ```
 # MAGIC
-# MAGIC **TODO:**
+# MAGIC **:**
 # MAGIC 1. `store_daily`: one row per `store_id` and `txn_date` with `revenue` = sum of `total_amount`, rounded to 2.
 # MAGIC 2. `store_running`: `store_daily` plus `running_revenue` (running total per store by date, rounded to 2)
 # MAGIC    and `prev_day_revenue` (the store's revenue on its previous day).
@@ -215,13 +213,22 @@ check("inactive_members = 7,478", inactive_members is not None and inactive_memb
 
 # COMMAND ----------
 
-store_daily = None      # TODO
+store_daily = txns.groupBy("store_id", "txn_date").agg(
+    F.round(F.sum(F.col("total_amount")), 2).alias("revenue"))#.show()
 
-w_store = None          # TODO: a Window spec, per store, in date order
-store_running = None    # TODO: add running_revenue and prev_day_revenue
+w_store = Window.partitionBy("store_id").orderBy("txn_date")
+store_running = store_daily.withColumn(
+    "running_revenue", F.round(F.sum(F.col("revenue")).over(w_store.rowsBetween(Window.unboundedPreceding, Window.currentRow)), 2)
+).withColumn(
+    "prev_day_revenue", F.lag(F.col("revenue")).over(w_store)
+)#.show()
 
-w_region = None         # TODO: a Window spec, per region, highest revenue first
-top3_per_region = None  # TODO
+w_region = Window.partitionBy("region").orderBy(F.desc("revenue"))
+top3_per_region = txn_store.groupBy("region", "store_id").agg(
+    F.round(F.sum(F.col("total_amount")), 2).alias("revenue")
+).withColumn(
+    "rank", F.row_number().over(w_region)
+).filter(F.col("rank") <= 3)#.show()
 
 # COMMAND ----------
 
@@ -254,7 +261,7 @@ check("top3_per_region: 9 rows, #1 stores are S042 (East), S010 (South), S030 (W
 # MAGIC
 # MAGIC Many interviews ask for "top N per group" in SQL. Write it here against the temp view `txn_store_v`.
 # MAGIC
-# MAGIC **TODO:** `top3_sql` must return `region`, `store_id`, `revenue` (rounded to 2) and `rank`, ranks 1 to 3 only.
+# MAGIC **:** `top3_sql` must return `region`, `store_id`, `revenue` (rounded to 2) and `rank`, ranks 1 to 3 only.
 # MAGIC A window result cannot go straight into `WHERE`, so compute it in a CTE (`WITH ... AS (...)`) or a subquery first.
 # MAGIC
 # MAGIC **Databricks bonus:** Databricks SQL also has `QUALIFY`, which filters on a window result without a CTE.
@@ -266,14 +273,40 @@ if txn_store is not None:
     txn_store.createOrReplaceTempView("txn_store_v")
 
 top3_sql = """
--- TODO: WITH store_revenue AS (...), then rank, then keep rank <= 3
+WITH store_revenue AS (
+    SELECT region, store_id, ROUND(SUM(total_amount), 2) AS revenue 
+    FROM txn_store_v
+    GROUP BY region, store_id
+),
+store_window AS (
+    SELECT region, store_id, revenue, ROW_NUMBER() OVER (PARTITION BY region ORDER BY revenue DESC) AS rank
+    FROM store_revenue
+)
+SELECT * FROM store_window WHERE rank <= 3
 """
+
+print(txn_store.columns)
+print(spark.table("txn_store_v").columns)
+# -- : WITH store_revenue AS (...), then rank, then keep rank <= 3
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- Paste your query here and run it. Then try a version with QUALIFY instead of the CTE.
-# MAGIC SELECT 1
+# MAGIC -- WITH store_revenue AS (
+# MAGIC --     SELECT region, store_id, ROUND(SUM(total_amount), 2) AS revenue 
+# MAGIC --     FROM txn_store_v
+# MAGIC --     GROUP BY region, store_id
+# MAGIC -- ),
+# MAGIC -- store_window AS (
+# MAGIC --     SELECT region, store_id, revenue, ROW_NUMBER() OVER (PARTITION BY region ORDER BY revenue DESC) AS rank
+# MAGIC --     FROM store_revenue
+# MAGIC -- )
+# MAGIC -- SELECT * FROM store_window WHERE rank <= 3
+# MAGIC SELECT region, store_id, ROUND(SUM(total_amount), 2) AS revenue, RANK() OVER (PARTITION BY region ORDER BY ROUND(SUM(total_amount), 2) DESC) AS rank
+# MAGIC     FROM txn_store_v
+# MAGIC     GROUP BY region, store_id
+# MAGIC     QUALIFY rank <= 3
 
 # COMMAND ----------
 
@@ -292,13 +325,13 @@ except Exception as e:
 # MAGIC `txn_store` is cleaned (no duplicates, no bad timestamps) and enriched (store region and brand). That is what a
 # MAGIC **silver** table is. Day 3 builds on it.
 # MAGIC
-# MAGIC **TODO:** save `txn_store` as the managed table `SILVER_TABLE`, overwriting it if it exists.
+# MAGIC **:** save `txn_store` as the managed table `SILVER_TABLE`, overwriting it if it exists.
 
 # COMMAND ----------
 
 SILVER_TABLE = f"{CATALOG}.{SCHEMA}.silver_transactions_jan"
 
-# TODO: write txn_store to SILVER_TABLE
+# : write txn_store to SILVER_TABLE
 
 # COMMAND ----------
 
