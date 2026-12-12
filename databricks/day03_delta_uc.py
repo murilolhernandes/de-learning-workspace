@@ -71,12 +71,15 @@ print("Starting clean. Files in the volume:", len(dbutils.fs.ls(RAW)))  # should
 # COMMAND ----------
 
 def clean_txns(df):
-    return None  # TODO
+    return df.dropDuplicates(["transaction_id"]).withColumn(
+        "txn_time", F.try_to_timestamp(F.col("txn_ts"))
+    ).dropna(subset="txn_time").withColumn(
+        "txn_date", F.col("txn_time").cast("date")
+    )
 
+march = clean_txns(spark.read.format("csv").option("header", "true").schema(TXN_DDL).load(f"{RAW}/transactions_2025_03.csv"))
 
-march = None  # TODO
-
-# TODO: write march to TABLE
+march.write.mode("overwrite").saveAsTable(TABLE)
 
 # COMMAND ----------
 
@@ -120,14 +123,17 @@ check("the table is at version 0", V_CREATED == 0, "re-run from Part 0, which dr
 
 # COMMAND ----------
 
-late = None  # TODO
+late = clean_txns(spark.read.format("csv").option("header", "true").schema(TXN_DDL).load(f"{RAW}/transactions_2025_03_late.csv"))
 
 
 def upsert(source):
-    pass  # TODO
+    return (DeltaTable.forName(spark, TABLE).alias("t")
+            .merge(source.alias("s"), "t.transaction_id = s.transaction_id")
+            .whenMatchedUpdateAll()
+            .whenNotMatchedInsertAll()
+            .execute())
 
-
-# TODO: upsert the late file
+upsert(late)
 
 # COMMAND ----------
 
@@ -192,7 +198,11 @@ V_BEFORE_CORRECTIONS = current_version()
 ORIGINAL_T3 = spark.table(TABLE).filter("transaction_id = 'T00100003'").first()["total_amount"]
 
 CORRECTIONS_SQL = f"""
--- TODO: MERGE INTO {TABLE} ...
+MERGE INTO {TABLE} t
+USING corrections_v c
+ON t.transaction_id = c.transaction_id
+WHEN MATCHED AND c.is_void = TRUE THEN DELETE
+WHEN MATCHED THEN UPDATE SET t.total_amount = s.total_amount
 """
 
 # COMMAND ----------
@@ -206,11 +216,11 @@ except Exception as e:
 
 _t = spark.table(TABLE)
 check("49,763 rows: the 2 voided transactions are gone", _t.count() == 49_763,
-      "WHEN MATCHED AND s.is_void THEN DELETE, written before the UPDATE clause")
+      "WHEN MATCHED AND c.is_void THEN DELETE, written before the UPDATE clause")
 _fixed = {r["transaction_id"]: r["total_amount"]
           for r in _t.filter(F.col("transaction_id").isin("T00100003", "T00100004", "T00100005")).collect()}
 check("3 totals corrected to 10, 20 and 30", _fixed == {"T00100003": 10.0, "T00100004": 20.0, "T00100005": 30.0},
-      "WHEN MATCHED THEN UPDATE SET t.total_amount = s.total_amount")
+      "WHEN MATCHED THEN UPDATE SET t.total_amount = c.total_amount")
 check("the unknown transaction T09999999 was not inserted", _t.filter("transaction_id = 'T09999999'").count() == 0,
       "remove any WHEN NOT MATCHED clause")
 
@@ -237,9 +247,9 @@ check("the unknown transaction T09999999 was not inserted", _t.filter("transacti
 
 # COMMAND ----------
 
-before = None        # TODO: time travel
+before = spark.read.option("versionAsOf", V_BEFORE_CORRECTIONS).table(TABLE)
 
-deleted_rows = None  # TODO: anti join
+deleted_rows = before.join(spark.table(TABLE), on="transaction_id", how="left_anti")
 
 # COMMAND ----------
 
