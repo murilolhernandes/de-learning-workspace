@@ -202,7 +202,7 @@ MERGE INTO {TABLE} t
 USING corrections_v c
 ON t.transaction_id = c.transaction_id
 WHEN MATCHED AND c.is_void = TRUE THEN DELETE
-WHEN MATCHED THEN UPDATE SET t.total_amount = s.total_amount
+WHEN MATCHED THEN UPDATE SET t.total_amount = c.total_amount
 """
 
 # COMMAND ----------
@@ -251,6 +251,8 @@ before = spark.read.option("versionAsOf", V_BEFORE_CORRECTIONS).table(TABLE)
 
 deleted_rows = before.join(spark.table(TABLE), on="transaction_id", how="left_anti")
 
+# deleted_rows.show()
+
 # COMMAND ----------
 
 check("before has 49,765 rows", before is not None and before.count() == 49_765,
@@ -271,7 +273,7 @@ check("deleted_rows finds T00100001 and T00100002",
 
 # COMMAND ----------
 
-# TODO: restore the table
+spark.sql(f"RESTORE TABLE {TABLE} TO VERSION AS OF {V_BEFORE_CORRECTIONS}")
 
 # COMMAND ----------
 
@@ -307,9 +309,9 @@ check("the newest version is a RESTORE, not a deleted history",
 
 # COMMAND ----------
 
-JUN_DDL = None  # TODO
+JUN_DDL = (f"{TXN_DDL}, payment_method STRING")
 
-june = None     # TODO
+june = clean_txns(spark.read.format("csv").option("header", "true").schema(JUN_DDL).load(f"{RAW}/transactions_2025_06.csv"))
 
 # COMMAND ----------
 
@@ -325,7 +327,8 @@ else:
 
 # COMMAND ----------
 
-# TODO: append june to TABLE, allowing the new column
+june.write.mode("append").option("mergeSchema", "true").saveAsTable(TABLE)
+# display(spark.sql(f"DESCRIBE HISTORY {TABLE}"))
 
 # COMMAND ----------
 
