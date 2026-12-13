@@ -328,7 +328,6 @@ else:
 # COMMAND ----------
 
 june.write.mode("append").option("mergeSchema", "true").saveAsTable(TABLE)
-# display(spark.sql(f"DESCRIBE HISTORY {TABLE}"))
 
 # COMMAND ----------
 
