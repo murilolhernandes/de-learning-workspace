@@ -7,3 +7,5 @@ spark-warehouse
 metastore_db
 data/raw
 data/lake
+web/node_modules
+web/.next

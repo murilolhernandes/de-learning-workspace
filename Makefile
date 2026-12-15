@@ -1,7 +1,10 @@
 IMAGE ?= de-workspace
 RUN = docker run --rm --memory=4g --cpus=4 -v "$(CURDIR)":/workspace -v de-ivy-cache:/root/.ivy2
 
-.PHONY: build test test-one test-solutions lint data
+WEB_PORT ?= 3005
+WEB_RUN = docker run --rm --init -u $(shell id -u):$(shell id -g) -e HOME=/tmp -v "$(CURDIR)/web":/web -w /web
+
+.PHONY: build test test-one test-solutions lint data web-install web web-check
 
 build:
 	docker build -t $(IMAGE) .
@@ -21,3 +24,14 @@ lint:
 
 data:
 	python data/generate_data.py --rows-per-month 50000
+
+# Portfolio website (Next.js in web/), run in Docker because Node is not on the host.
+web-install:
+	$(WEB_RUN) node:24-slim npm ci
+
+# Open http://localhost:3005 (stop with Ctrl+C, or: docker stop portfolio-web)
+web:
+	$(WEB_RUN) --name portfolio-web -p $(WEB_PORT):3000 node:24-slim npm run dev
+
+web-check:
+	$(WEB_RUN) node:24-slim sh -c "npm run lint && npm run build"
