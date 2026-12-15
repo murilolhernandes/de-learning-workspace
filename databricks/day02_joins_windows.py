@@ -331,8 +331,6 @@ txn_store.write.mode("overwrite").saveAsTable(SILVER_TABLE)
 
 spark.sql(f"DESCRIBE HISTORY {SILVER_TABLE}").display()
 
-# : write txn_store to SILVER_TABLE
-
 # COMMAND ----------
 
 try:

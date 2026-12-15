@@ -153,9 +153,18 @@ display(dbutils.fs.ls(LANDING))
 # COMMAND ----------
 
 def start_bronze():
-    # TODO: return spark.readStream.format("cloudFiles")...toTable(BRONZE)
-    return None
-
+    return (
+        spark.readStream.format("cloudFiles")
+            .option("cloudFiles.format", "csv")
+            .option("header", "true")
+            .option("cloudFiles.schemaLocation", f"{CHECKPOINTS}/bronze")
+            .load(LANDING)
+            .select("*", F.col('_metadata.file_path').alias('_source_file'), F.current_timestamp().alias('_ingested_at'))
+        .writeStream
+            .option("checkpointLocation", f"{CHECKPOINTS}/bronze")
+            .option("mergeSchema", "true")
+            .trigger(availableNow=True)
+            .toTable(BRONZE))
 
 run_stream(start_bronze, "bronze")
 
@@ -217,8 +226,18 @@ check("a re-run with no new files loads nothing: still 101,000", rows(BRONZE) ==
 # COMMAND ----------
 
 def to_silver(df):
-    # TODO
-    return None
+    return (
+        df.withColumns({
+            "fuel_gallons": F.col("fuel_gallons").cast("double"),
+            "total_amount": F.col("total_amount").cast("double"),
+            "item_count": F.col("item_count").cast("int")
+        })
+        .dropDuplicates(["transaction_id"])
+        .withColumn("txn_time", F.try_to_timestamp(F.col("txn_ts")))
+        .dropna(subset="txn_time")
+        .withColumn("txn_date", F.col("txn_time").cast("date"))
+        .drop("_rescued_data", "_ingested_at")
+    )
 
 
 def upsert_batch(batch_df, batch_id):
@@ -227,13 +246,25 @@ def upsert_batch(batch_df, batch_id):
     if not session.catalog.tableExists(SILVER):  # given: the very first batch creates the table
         clean.write.saveAsTable(SILVER)
         return
-    # TODO: DeltaTable.forName(session, SILVER).alias("t").merge(...)...execute()
+    ( 
+        DeltaTable.forName(session, SILVER).alias("t")
+            .merge(clean.alias("s"), "t.transaction_id = s.transaction_id")
+            .withSchemaEvolution()
+            .whenMatchedUpdateAll()
+            .whenNotMatchedInsertAll()
+            .execute()
+    )
 
 
 def start_silver():
-    # TODO: return spark.readStream.table(BRONZE)...start()
-    return None
-
+    return (
+        spark.readStream.table(BRONZE)
+        .writeStream.foreachBatch(upsert_batch)
+        .option("checkpointLocation", f"{CHECKPOINTS}/silver")
+        .trigger(availableNow=True)
+        .start()
+    )
+    
 
 run_stream(start_silver, "silver")
 
