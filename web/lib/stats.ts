@@ -1,4 +1,5 @@
 import regionDailyWeather from "@/data/region-daily-weather.json";
+import { fetchRegionDays, readConfig, type Config } from "./databricks";
 
 /** One row of the gold table `gold_region_daily_weather`. */
 export type RegionDay = {
@@ -12,7 +13,7 @@ export type RegionDay = {
 
 export type StatsResponse = {
   source: "sample" | "live";
-  updatedAt: string | null; // ISO time of the last Databricks read, null for sample data
+  updatedAt: string | null; // ISO time of the Databricks read, null for sample data
   rows: RegionDay[];
 };
 
@@ -24,14 +25,20 @@ export function isView(value: string | null): value is View {
   return VIEWS.some((view) => view === value);
 }
 
-const SAMPLE: Record<View, RegionDay[]> = {
-  region_daily_weather: regionDailyWeather,
+const SOURCES: Record<View, { live: (config: Config) => Promise<RegionDay[]>; sample: RegionDay[] }> = {
+  region_daily_weather: { live: fetchRegionDays, sample: regionDailyWeather },
 };
 
-// TODO (Murilo, step 5 of PORTFOLIO_DASHBOARD_PLAN.md): read the gold table from
-// Databricks here and return source "live". Keep SAMPLE as the fallback.
-// The token comes from a server-side environment variable: never prefix its name
-// with NEXT_PUBLIC_, which would send it to the browser.
+/** Live rows when Databricks is set up and answers, otherwise the saved snapshot. */
 export async function loadView(view: View): Promise<StatsResponse> {
-  return { source: "sample", updatedAt: null, rows: SAMPLE[view] };
+  const { live, sample } = SOURCES[view];
+  const config = readConfig();
+  if (config) {
+    try {
+      return { source: "live", updatedAt: new Date().toISOString(), rows: await live(config) };
+    } catch (error) {
+      console.error("Databricks read failed, using the snapshot:", (error as Error).message);
+    }
+  }
+  return { source: "sample", updatedAt: null, rows: sample };
 }

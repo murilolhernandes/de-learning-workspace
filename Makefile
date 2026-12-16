@@ -4,7 +4,7 @@ RUN = docker run --rm --memory=4g --cpus=4 -v "$(CURDIR)":/workspace -v de-ivy-c
 WEB_PORT ?= 3005
 WEB_RUN = docker run --rm --init -u $(shell id -u):$(shell id -g) -e HOME=/tmp -v "$(CURDIR)/web":/web -w /web
 
-.PHONY: build test test-one test-solutions lint data web-install web web-check
+.PHONY: build test test-one test-solutions lint data web-install web web-check web-test
 
 build:
 	docker build -t $(IMAGE) .
@@ -35,3 +35,7 @@ web:
 
 web-check:
 	$(WEB_RUN) node:24-slim sh -c "npm run lint && npm run build"
+
+# Databricks connection tests (web/lib/databricks.ts). No network or token needed.
+web-test:
+	$(WEB_RUN) node:24-slim node --test --test-reporter=spec tests/databricks.test.mjs

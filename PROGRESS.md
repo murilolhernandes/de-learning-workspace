@@ -6,7 +6,7 @@ Tick a box only when its tests pass. At the end of each week, answer the 3 self-
 - [x] Day 1: Spark tutorial in Databricks (`databricks/day01_spark_tutorial.py`, all checks PASS)
 - [x] Day 2: Schemas, joins, windows, Python and SQL (`databricks/day02_joins_windows.py`, all checks PASS)
 - [x] Day 3: Delta in Unity Catalog: MERGE, time travel, schema evolution (`databricks/day03_delta_uc.py`, all checks PASS)
-- [ ] Day 4: Bronze/silver/gold with Auto Loader (`databricks/day04_medallion_autoloader.py`)
+- [x] Day 4: Bronze/silver/gold with Auto Loader (`databricks/day04_medallion_autoloader.py`, all checks PASS)
 - [ ] Day 5: Data quality with pipeline expectations, governance
 - [ ] Day 6: Lakeflow Jobs and one dashboard
 - [ ] Day 7: Mock interview, application sent

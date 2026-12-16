@@ -84,8 +84,8 @@ export default function Dashboard() {
           </>
         ) : (
           <>
-            <strong>Sample data.</strong> A saved snapshot for now. The live Databricks connection comes
-            next.
+            <strong>Sample data.</strong> A saved snapshot of the same tables, shown when the live
+            Databricks connection is off.
           </>
         )}
       </p>

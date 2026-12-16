@@ -59,7 +59,7 @@ Skip Power BI (Windows-only desktop app; public sharing generally needs a paid l
 
 ## Status
 
-- [ ] Day 4 done (prerequisite)
+- [x] Day 4 done (prerequisite)
 - [ ] Day 6 AI/BI dashboard built
 - [ ] API practice exercise passes
 - [x] One-page site built in `web/` with sample data (2026-12-15)
