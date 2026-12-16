@@ -371,7 +371,12 @@ spark.read.option("header", "true").schema(
 spark.table(SILVER).createOrReplaceTempView("silver_v")
 
 GOLD_STORE_SQL = f"""
--- TODO: CREATE OR REPLACE TABLE {GOLD_STORE} AS SELECT ...
+    CREATE OR REPLACE TABLE {GOLD_STORE} AS 
+    SELECT s.txn_date, s.store_id, st.region, COUNT(*) AS txn_count, ROUND(SUM(total_amount), 2) AS revenue, ROUND(SUM(fuel_gallons), 2) AS fuel_gallons
+    FROM silver_v as s
+    LEFT JOIN stores_v as st
+        ON s.store_id = st.store_id
+    GROUP BY s.txn_date, s.store_id, st.region
 """
 
 try:
@@ -407,11 +412,17 @@ weather = (spark.read.option("header", "true")
            .schema("region STRING, date DATE, temp_f DOUBLE, precip_in DOUBLE")
            .csv(f"{RAW}/weather_daily.csv"))
 
-region_daily = None
+region_daily = (
+    spark.table(GOLD_STORE).groupBy("region", "txn_date").agg(
+        F.sum(F.col("txn_count")).alias("txn_count"),
+        F.round(F.sum(F.col("revenue")), 2).alias("revenue")
+    )
+)
 
-gold_region = None
 
-# TODO: write gold_region to GOLD_REGION
+gold_region = region_daily.alias("r").join(weather.alias("w"), (F.col("w.region") == F.col("r.region")) & (F.col("r.txn_date") == F.col("w.date")), "left").select(F.col("r.region"), F.col("r.txn_date"), F.col("r.txn_count"), F.col("r.revenue"), F.col("w.temp_f"), F.col("w.precip_in"))
+
+gold_region.write.mode("overwrite").saveAsTable(GOLD_REGION)
 
 # COMMAND ----------
 
