@@ -31,7 +31,7 @@ web-install:
 
 # Open http://localhost:3005 (stop with Ctrl+C, or: docker stop portfolio-web)
 web:
-	$(WEB_RUN) --name portfolio-web -p $(WEB_PORT):3000 node:24-slim npm run dev
+	$(WEB_RUN) --name portfolio-web -p $(WEB_PORT):$(WEB_PORT) node:24-slim npm run dev -- --port $(WEB_PORT)
 
 web-check:
 	$(WEB_RUN) node:24-slim sh -c "npm run lint && npm run build"

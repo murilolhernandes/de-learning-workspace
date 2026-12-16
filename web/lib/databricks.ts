@@ -34,16 +34,22 @@ export const REGION_DAILY_SQL = `
 //              wait_timeout: "50s"          (a sleeping warehouse needs time to start)
 //              on_wait_timeout: "CANCEL"    (give up after that, don't keep running)
 export function buildRequest(config: Config, statement: string): { url: string; init: RequestInit } {
-  const data = { address: "murilo-hernandes.vercel.app", apiKey: ""}
-  const url = `https://${data.address}/api/2.0/sql/statements`
+  const url = `https://${config.host}/api/2.0/sql/statements`
   const init = {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${data.apiKey}`,
+      Authorization: `Bearer ${config.token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ username: "example" }),
+    body: JSON.stringify({
+      warehouse_id: config.warehouseId,
+      statement: statement,
+      wait_timeout: "50s",
+      on_wait_timeout: "CANCEL",
+    }),
   };
+
+  return {url, init};
 }
 
 // TODO 3: turn the response into typed rows.
@@ -51,7 +57,20 @@ export function buildRequest(config: Config, statement: string): { url: string; 
 //   - Turn each array in result.data_array into a RegionDay object.
 //   - txn_count, revenue, temp_f and precip_in must be numbers, not strings.
 export function toRegionDays(response: StatementResponse): RegionDay[] {
-  throw new Error(`TODO 3: convert the rows (state: ${response.status.state})`);
+  if (response.status.state !== "SUCCEEDED") {
+    throw new Error(`Query ended with state: ${response.status.state}`);
+   }
+
+  const rows = response.result?.data_array ?? [];
+
+  return rows.map((row) => ({
+    region: String(row[0]),
+    txn_date: String(row[1]),
+    txn_count: Number(row[2]),
+    revenue: Number(row[3]),
+    temp_f: Number(row[4]),
+    precip_in: Number(row[5]),
+  }));
 }
 
 // ---- Given: no changes needed below ----
