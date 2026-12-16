@@ -63,6 +63,6 @@ Skip Power BI (Windows-only desktop app; public sharing generally needs a paid l
 - [ ] Day 6 AI/BI dashboard built
 - [ ] API practice exercise passes
 - [x] One-page site built in `web/` with sample data (2026-12-15)
-- [ ] One-page site live on Vercel
+- [x] One-page site live on Vercel: https://murilo-hernandes.vercel.app
 - [ ] Live data through the Vercel function
 - [ ] Simulator job scheduled
