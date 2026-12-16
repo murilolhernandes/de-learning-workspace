@@ -19,6 +19,7 @@ Apache Spark, so you can say "I built this in Databricks" when you apply. Everyt
 | 3 | `day03_delta_uc.py` | Delta in Unity Catalog: MERGE, time travel, rollback, schema evolution |
 | 4 | `day04_medallion_autoloader.py` | Bronze/silver/gold with Auto Loader, streaming MERGE, lineage |
 | 5 | `day05_quality_governance.py` + `day05_pipeline/` | Managed pipeline with expectations, quarantine, grants, tags, masks |
+| 5+ | `simulator_daily_sales.py` | After Day 5: create new days of sales with planted problems, and check they are caught |
 | 6 | coming next | Lakeflow Jobs: tasks, retries, schedules, one dashboard |
 | 7 | coming next | Mock interview, then apply |
 

@@ -61,8 +61,8 @@ Skip Power BI (Windows-only desktop app; public sharing generally needs a paid l
 
 - [x] Day 4 done (prerequisite)
 - [ ] Day 6 AI/BI dashboard built
-- [ ] API practice exercise passes
+- [x] API practice done directly in TypeScript (`web/lib/databricks.ts`, 5 tests pass)
 - [x] One-page site built in `web/` with sample data (2026-12-15)
 - [x] One-page site live on Vercel: https://murilo-hernandes.vercel.app
-- [ ] Live data through the Vercel function
+- [x] Live data through the Vercel function (2026-12-16)
 - [ ] Simulator job scheduled
