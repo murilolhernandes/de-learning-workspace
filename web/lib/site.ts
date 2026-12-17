@@ -5,6 +5,6 @@ export const site = {
   links: {
     GitHub: "https://github.com/murilolhernandes/de-learning-workspace",
     LinkedIn: "https://www.linkedin.com/in/murilo-luiz-hernandes",
-    // Resume: "/resume.pdf",
+    Resume: "/resume.pdf",
   },
 };
